@@ -1,4 +1,4 @@
-# Publishes the OpenHands PyPI package
+# Publishes the OpenHands PyPI packages
 name: Publish PyPI Package
 
 on:
@@ -13,7 +13,7 @@ on:
       - "*"
 
 jobs:
-  release:
+  release-core:
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref, '-cli')
     steps:
@@ -34,41 +34,43 @@ jobs:
         run: poetry install --no-interaction --no-root
 
       - name: Build project
-        run: ./build.sh
+        run: |
+          chmod +x ./build.sh
+          ./build.sh
 
       - name: Publish to PyPI
         env:
           PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
         run: poetry publish -u __token__ -p "$PYPI_TOKEN"
 
+  release-cli:
+    name: Publish CLI to PyPI
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') && contains(github.ref, '-cli')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    release-cli:
-      name: Publish CLI to PyPI
-      runs-on: ubuntu-latest
-      # Only run for tags that contain '-cli'
-      if: startsWith(github.ref, 'refs/tags/') && contains(github.ref, '-cli')
-      steps:
-        - name: Checkout repository
-          uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-        - name: Set up Python
-          uses: actions/setup-python@v5
-          with:
-            python-version: 3.12
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
 
-        - name: Install uv
-          uses: astral-sh/setup-uv@v3
-          with:
-            version: "latest"
+      - name: Build CLI package
+        working-directory: openhands-cli
+        run: |
+          # Clean dist directory to avoid conflicts with binary builds
+          rm -rf dist/
+          uv build
 
-        - name: Build CLI package
-          working-directory: openhands-cli
-          run: |
-            # Clean dist directory to avoid conflicts with binary builds
-            rm -rf dist/
-            uv build
-
-        - name: Publish CLI to PyPI
-          working-directory: openhands-cli
-          run: |
-            uv publish --token ${{ secrets.PYPI_TOKEN }}
+      - name: Publish CLI to PyPI
+        working-directory: openhands-cli
+        env:
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          uv publish --token "$PYPI_TOKEN"
