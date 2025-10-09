@@ -4,7 +4,7 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 name = "release-test-main"
-version = "1.0.0"
+version = "1.0.1"
 description = "Main project for release testing"
 authors = ["Release Test <test@example.com>"]
 readme = "README.md"
