@@ -1,0 +1,54 @@
+name: CLI - Release (on successful build)
+
+on:
+  workflow_run:
+    workflows: ["CLI - Build and Test Binary"]   # exact name of A
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    # Only proceed if A succeeded AND it was a push on a tag that ends with -cli
+    if: >
+      ${{
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        contains(github.event.workflow_run.head_branch, '-cli')
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Download artifacts from the triggering run of Workflow A
+      - name: Download artifacts from build run
+        uses: actions/download-artifact@v4
+        with:
+          # Pull from the upstream run, not the current one
+          run-id: ${{ github.event.workflow_run.id }}
+          # Optional: pull all artifacts into ./artifacts
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          if [ -f artifacts/openhands-cli-ubuntu-latest/openhands ]; then
+            cp artifacts/openhands-cli-ubuntu-latest/openhands release-assets/openhands-linux
+          fi
+          if [ -f artifacts/openhands-cli-macos-latest/openhands ]; then
+            cp artifacts/openhands-cli-macos-latest/openhands release-assets/openhands-macos
+          fi
+          ls -la release-assets/
+
+      - name: Create GitHub Release (draft)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.workflow_run.head_branch }}
+          files: release-assets/*
+          draft: true
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
