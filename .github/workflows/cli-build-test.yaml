@@ -87,10 +87,10 @@ jobs:
           mkdir -p release-assets
           # Rename binaries to include OS in filename
           if [ -f artifacts/cli-project-ubuntu-latest/openhands ]; then
-            cp artifacts/cli-project-ubuntu-latest/openhands release-assets/cli-project
+            cp artifacts/cli-project-ubuntu-latest/openhands release-assets/cli-linux
           fi
           if [ -f artifacts/cli-project-macos-latest/openhands ]; then
-            cp artifacts/cli-project-macos-latest/openhands release-assets/cli-project
+            cp artifacts/cli-project-macos-latest/openhands release-assets/cli-macos
           fi
           ls -la release-assets/
 
@@ -98,7 +98,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*
-          draft: false
+          draft: true
           prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
