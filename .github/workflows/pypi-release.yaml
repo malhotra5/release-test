@@ -34,7 +34,9 @@ jobs:
         run: poetry install --no-interaction --no-root
 
       - name: Build project
-        run: ./build.sh
+        run: |
+        chmod +x ./build.sh
+        ./build.sh
 
       - name: Publish to PyPI
         env:
